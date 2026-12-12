@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineup Book</title>
+<meta name="description" content="VALORANT utility lineups by agent, map and site: where to stand, where to aim, how to throw, with screenshots and clips.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312141a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff5a4e' stroke-width='3'/%3E%3Cpath d='M16 8v5M16 19v5M8 16h5M19 16h5' stroke='%23eeeae2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#12141a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12141a;--pan:#1b1e27;--pan2:#232733;--line:#2f3442;--ink:#eeeae2;--mut:#a3a8b5;--acc:#ff5a4e;--sup:#5ad1c0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:var(--sup)}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--pan2);padding:0 16px;font-weight:600}
+button:hover{border-color:var(--mut)}
+button:disabled{opacity:.6;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d0c}
+button.pri:hover{filter:brightness(1.08)}
+button.ghost{background:transparent}
+:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+[hidden]{display:none!important}
+nav{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding-block:12px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:20px}
+.logo svg{width:30px;height:30px}
+.nr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who{color:var(--mut);font-size:14px}
+.hero{background:radial-gradient(120% 90% at 85% 30%,#2a1a20 0%,var(--bg) 60%);border-bottom:1px solid var(--line)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero h1{font-size:clamp(36px,5.5vw,52px)}
+.hero p{color:var(--mut);max-width:46ch;margin:14px 0 22px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px}
+.stats b{display:block;font-family:"Chakra Petch",sans-serif;font-size:34px;line-height:1}
+.stats span{color:var(--mut);font-size:14px}
+.art{width:100%;height:auto;display:block}
+.tools{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;display:flex;align-items:center;gap:8px;border-radius:999px;padding:0 14px 0 6px;background:var(--pan)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .dot{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#14161c}
+.chip small{opacity:.7;font-weight:500}
+.frow{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+#status{color:var(--mut);font-size:14px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--line)}
+.shots button{padding:0;border:0;border-radius:0;min-height:0;aspect-ratio:16/10;background:var(--pan2);position:relative;overflow:hidden}
+.shots img,.shots video{width:100%;height:100%;object-fit:cover;display:block}
+.shots span{position:absolute;left:6px;bottom:6px;font-size:13px;background:#000a;color:#fff;padding:1px 7px;border-radius:5px}
+.shots .none{display:grid;place-items:center;color:var(--mut);font-size:13px;height:100%}
+.cb{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.cb h3{font-size:21px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;padding:2px 9px;border-radius:6px;background:var(--pan2);color:var(--mut)}
+.tag.a{color:#14161c;font-weight:600}
+.tag.ok{background:color-mix(in srgb,var(--sup) 22%,transparent);color:var(--sup)}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;font-size:15px}
+.steps b{color:var(--acc);font-weight:600;font-size:14px}
+.notes{color:var(--mut);font-size:15px;margin:0;white-space:pre-wrap}
+.cf{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:clamp(24px,5vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.empty h2{font-size:30px;margin-bottom:10px}
+.empty ol{color:var(--mut);padding-left:20px;margin:12px 0 20px}
+.ov{position:fixed;inset:0;background:#000b;z-index:20;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 16px}
+.ov.on{display:flex}
+.dlg{background:var(--pan);border:1px solid var(--line);border-radius:16px;width:100%;max-width:760px;padding:22px}
+.dlg.sm{max-width:420px;margin-top:10vh}
+.dlg h2{font-size:26px;margin-bottom:16px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fg .w{grid-column:1/-1}
+.up{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.slot{border:1px dashed var(--line);border-radius:10px;aspect-ratio:16/10;display:grid;place-items:center;position:relative;overflow:hidden;background:var(--bg);color:var(--mut);font-size:14px;text-align:center;cursor:pointer;margin:0;padding:6px}
+.slot img,.slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.slot .x{position:absolute;top:4px;right:4px;min-height:32px;padding:0 10px;z-index:2;background:#000c;color:#fff;border:0}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;margin:0}
+.check input{width:22px;min-height:22px;height:22px}
+.da{display:flex;gap:10px;justify-content:space-between;margin-top:20px;flex-wrap:wrap}
+.da div{display:flex;gap:10px}
+.del{background:transparent;color:var(--acc);border-color:transparent}
+.err{color:var(--acc);font-size:14px;margin:10px 0 0;min-height:1em}
+#lb{align-items:center}
+#lb img,#lb video{max-width:100%;max-height:88vh;border-radius:10px;display:block}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:30;font-weight:500;max-width:calc(100% - 32px)}
+#toast.on{display:flex}
+#toast button{background:var(--bg);color:var(--ink);border:0}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:820px){.hgrid,.empty{grid-template-columns:minmax(0,1fr)}.frow{grid-template-columns:repeat(2,minmax(0,1fr))}.frow .q{grid-column:1/-1}}
+@media(max-width:520px){.fg{grid-template-columns:minmax(0,1fr)}.up{grid-template-columns:minmax(0,1fr)}.who{display:none}}
+</style>
+</head>
+<body>
+<div class="band" style="padding-block:0">
+ <div class="wrap">
+  <nav>
+   <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#ff5a4e" stroke-width="3"/><path d="M16 5v7M16 20v7M5 16h7M20 16h7" stroke="#eeeae2" stroke-width="3" stroke-linecap="round"/></svg>Lineup Book</div>
+   <div class="nr"><span class="who" id="who"></span><button class="pri" id="navAdd" hidden>Add lineup</button><button class="ghost" id="bLogin">Log in</button><button class="ghost" id="bLogout" hidden>Log out</button></div>
+  </nav>
+ </div>
+</div>
+
+<header class="hero band">
+ <div class="wrap hgrid">
+  <div>
+   <h1>Every lineup, one click from the throw.</h1>
+   <p>Sage walls, Brimstone mollies, Fade eyes, KAY/O pop flashes. Where to stand, where to aim and how to throw, with screenshots and clips, sorted by map and site.</p>
+   <div class="stats"><div><b id="sN">0</b><span>lineups</span></div><div><b id="sA">0</b><span>agents</span></div><div><b id="sM">0</b><span>maps</span></div><div><b id="sV">0</b><span>tested in game</span></div></div>
+  </div>
+  <svg class="art" viewBox="0 0 560 360" role="img" aria-label="Diagram of a lineup: stand spot, aim point, throw arc and landing spot on a site">
+   <defs>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262a36"/><stop offset="1" stop-color="#1a1d26"/></linearGradient>
+    <radialGradient id="mo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347"/><stop offset=".6" stop-color="#ff5a4e"/><stop offset="1" stop-color="#ff5a4e" stop-opacity="0"/></radialGradient>
+   </defs>
+   <rect x="10" y="10" width="540" height="340" rx="22" fill="url(#fl)" stroke="#2f3442"/>
+   <path d="M40 300 L40 210 L150 210 L150 120 L300 120 L300 60 L520 60 L520 300 Z" fill="#20242f" stroke="#363c4c" stroke-width="2"/>
+   <rect x="330" y="150" width="70" height="46" rx="4" fill="#2c3140" stroke="#424a5c"/>
+   <path d="M330 150 l12 -10 h70 l-12 10z" fill="#363c4c"/>
+   <rect x="440" y="230" width="46" height="46" rx="4" fill="#2c3140" stroke="#424a5c"/>
+   <text x="455" y="100" fill="#6d7385" font-family="Chakra Petch,sans-serif" font-size="30" font-weight="700">A</text>
+   <ellipse cx="420" cy="222" rx="54" ry="30" fill="url(#mo)" opacity=".9"/>
+   <ellipse cx="420" cy="222" rx="30" ry="16" fill="#ffcf6e" opacity=".55"/>
+   <path d="M95 260 Q 230 -10 420 214" fill="none" stroke="#eeeae2" stroke-width="3" stroke-dasharray="8 9" stroke-linecap="round"/>
+   <circle cx="232" cy="98" r="11" fill="none" stroke="#5ad1c0" stroke-width="3"/>
+   <path d="M232 80v8M232 108v8M214 98h8M242 98h8" stroke="#5ad1c0" stroke-width="3" stroke-linecap="round"/>
+   <ellipse cx="95" cy="272" rx="20" ry="7" fill="#000" opacity=".35"/>
+   <circle cx="95" cy="258" r="14" fill="#ff5a4e"/><circle cx="95" cy="258" r="5" fill="#12141a"/>
+   <rect x="160" y="250" width="138" height="34" rx="8" fill="#12141a" stroke="#2f3442"/>
+   <text x="174" y="272" fill="#eeeae2" font-family="Inter,sans-serif" font-size="14">1  Stand in corner</text>
+   <rect x="250" y="30" width="150" height="34" rx="8" fill="#12141a" stroke="#2f3442"/>
+   <text x="264" y="52" fill="#5ad1c0" font-family="Inter,sans-serif" font-size="14">2  Aim at the notch</text>
+   <rect x="380" y="290" width="140" height="34" rx="8" fill="#12141a" stroke="#2f3442"/>
+   <text x="394" y="312" fill="#ffb347" font-family="Inter,sans-serif" font-size="14">3  Lands on default</text>
+  </svg>
+ </div>
+</header>
+
+<section class="tools band" style="padding-block:14px" id="lib" aria-label="Filters">
+ <div class="wrap">
+  <div class="chips" id="chips"></div>
+  <div class="frow">
+   <div class="q"><label for="q">Search</label><input id="q" type="search" placeholder="Ability, spot, notes"></div>
+   <div><label for="fMap">Map</label><select id="fMap"></select></div>
+   <div><label for="fSite">Site</label><select id="fSite"></select></div>
+   <div><label for="fSide">Side</label><select id="fSide"><option value="">Both sides</option><option>Attack</option><option>Defense</option></select></div>
+  </div>
+ </div>
+</section>
+
+<main class="band">
+ <div class="wrap">
+  <p id="status" role="status">Loading lineups...</p>
+  <div id="list" class="grid"></div>
+ </div>
+</main>
+
+<footer class="band" style="padding-block:22px">
+ <div class="wrap"><span>Lineup Book, a utility lineup library. Not affiliated with Riot Games.</span><span id="demoTag"></span></div>
+</footer>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dT">
+ <form class="dlg" id="form">
+  <h2 id="dT">Add a lineup</h2>
+  <div class="fg">
+   <div class="w"><label for="iTitle">Name</label><input id="iTitle" required maxlength="120" placeholder="A main molly from A lobby"></div>
+   <div><label for="iAgent">Agent</label><input id="iAgent" list="agL" required maxlength="40" placeholder="Brimstone"></div>
+   <div><label for="iAb">Ability</label><input id="iAb" list="abL" required maxlength="40" placeholder="Incendiary"></div>
+   <div><label for="iMap">Map</label><input id="iMap" list="mapL" required maxlength="40" placeholder="Ascent"></div>
+   <div><label for="iSite">Site</label><select id="iSite"><option>A</option><option>B</option><option>C</option><option>Mid</option><option>Other</option></select></div>
+   <div><label for="iSide">Side</label><select id="iSide"><option>Attack</option><option>Defense</option></select></div>
+   <div><label for="iThrow">Throw</label><input id="iThrow" list="thL" maxlength="80" placeholder="Jump throw, left click"></div>
+   <div class="w"><label for="iStand">Where to stand</label><input id="iStand" maxlength="300" placeholder="Back right corner of the box, against the wall"></div>
+   <div class="w"><label for="iAim">Where to aim</label><input id="iAim" maxlength="300" placeholder="Crosshair on the top left notch of the lamp"></div>
+   <div class="w"><label for="iLand">Where it lands</label><input id="iLand" maxlength="300" placeholder="Default plant, covers the whole box"></div>
+   <div class="w"><label>Screenshots, GIFs or clips</label><div class="up" id="up"></div><p class="hint">Screenshots upload at full resolution. GIFs stay animated. MP4 or WebM clips up to 20 MB; for longer videos paste a link below.</p></div>
+   <div class="w"><label for="iVid">Video link</label><input id="iVid" type="url" maxlength="500" placeholder="https://..."></div>
+   <div class="w"><label for="iNotes">Notes</label><textarea id="iNotes" maxlength="2000" placeholder="Timing, when to use it, what it counters"></textarea></div>
+   <div class="w"><label class="check"><input type="checkbox" id="iOk"> Tested in game, it works</label></div>
+  </div>
+  <p class="err" id="err" role="alert"></p>
+  <div class="da"><button type="button" class="del" id="bDel">Delete</button><div><button type="button" id="bCancel">Cancel</button><button class="pri" id="bSave">Save lineup</button></div></div>
+ </form>
+</div>
+
+<div class="ov" id="lov" role="dialog" aria-modal="true" aria-labelledby="lT">
+ <form class="dlg sm" id="lform">
+  <h2 id="lT">Log in to edit</h2>
+  <p style="color:var(--mut);margin:-6px 0 16px">Anyone can view lineups. Logging in is only for adding and editing.</p>
+  <div style="display:grid;gap:14px">
+   <div><label for="lName">Name</label><input id="lName" autocomplete="username" required></div>
+   <div><label for="lPw">Password</label><input id="lPw" type="password" autocomplete="current-password" required></div>
+  </div>
+  <p class="err" id="lErr" role="alert"></p>
+  <div class="da"><span></span><div><button type="button" id="lCancel">Cancel</button><button class="pri" id="lGo">Log in</button></div></div>
+ </form>
+</div>
+
+<div class="ov" id="lb" role="dialog" aria-modal="true" aria-label="Media"><div id="lbC"></div></div>
+<div id="toast" role="status"><span id="tT"></span><button id="tU" type="button">Undo</button></div>
+
+<datalist id="agL"></datalist><datalist id="abL"></datalist><datalist id="mapL"></datalist>
+<datalist id="thL"><option>Left click</option><option>Right click</option><option>Jump throw</option><option>Run and throw</option><option>Crouch throw</option><option>Left click, bounce</option><option>Right click, bounce</option></datalist>
+
+<script>
+{
+// Empty supabaseUrl, or ?demo in the address = demo mode: saved in this browser only (login Christian / demo123).
+const CONFIG={
+ supabaseUrl:'https://rdabjsryzearizqbafpu.supabase.co',
+ supabaseAnonKey:'sb_publishable_WUhWksp7U4qkCj6kh3yZUg_B6AED-Ee', // publishable key: public by design, the tables' rules guard the data
+ loginDomain:'familiekalender.example',
+ bucket:'lineups'
+};
+const DEMO=!CONFIG.supabaseUrl||new URLSearchParams(location.search).has('demo');
+const MAXB=20*1024*1024, BIG=5*1024*1024;
+const OKT=['image/png','image/jpeg','image/webp','image/gif','video/mp4','video/webm'];
+const AG={
+ "Sage":{c:"#5ad1c0",a:["Barrier Orb","Slow Orb","Healing Orb","Resurrection"]},
+ "Brimstone":{c:"#ff8a4c",a:["Incendiary","Sky Smoke","Stim Beacon","Orbital Strike"]},
+ "Fade":{c:"#9aa6ff",a:["Haunt","Seize","Prowler","Nightfall"]},
+ "KAY/O":{c:"#7fc8ff",a:["FLASH/DRIVE","FRAG/ment","ZERO/point","NULL/cmd"]},
+ "Sova":{c:"#6fa8ff",a:["Recon Bolt","Shock Bolt","Owl Drone","Hunter's Fury"]},
+ "Viper":{c:"#8ee06a",a:["Snake Bite","Poison Cloud","Toxic Screen","Viper's Pit"]},
+ "Killjoy":{c:"#ffd84a",a:["Nanoswarm","Alarmbot","Turret","Lockdown"]}
+};
+const MAPS=["Abyss","Ascent","Bind","Breeze","Corrode","Fracture","Haven","Icebox","Lotus","Pearl","Split","Sunset"];
+const SITES=["A","B","C","Mid","Other"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=a=>(AG[a]&&AG[a].c)||"#c9c3b8";
+const nameToEmail=n=>String(n).normalize('NFC').trim().toLowerCase().replaceAll('æ','ae').replaceAll('ø','oe').replaceAll('å','aa').replace(/\s+/g,'.')+'@'+CONFIG.loginDomain;
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const EXT={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/webm':'webm'};
+
+// ---------- backends ----------
+let sb=null;
+const demoMedia={};
+const demoBE={
+ async list(){try{return JSON.parse(localStorage.getItem('lineups-demo')||'[]')}catch(e){return[]}},
+ _put(rows){localStorage.setItem('lineups-demo',JSON.stringify(rows))},
+ async save(row){const r=await this.list();const i=r.findIndex(x=>x.id===row.id);const now=new Date().toISOString();
+  if(i>=0)r[i]={...r[i],...row,updated_at:now};else r.unshift({...row,id:row.id||uuid(),created_at:row.created_at||now,updated_at:now});this._put(r)},
+ async del(id){this._put((await this.list()).filter(x=>x.id!==id))},
+ async upload(blob,type){const p=uuid()+'.'+EXT[type];demoMedia[p]=URL.createObjectURL(blob);return p},
+ async remove(paths){paths.forEach(p=>{delete demoMedia[p]})},
+ url(p){return demoMedia[p]||''},
+ async login(n,pw){if(n.trim().toLowerCase()==='christian'&&pw==='demo123'){localStorage.setItem('lineups-demo-auth','1');return 'Christian'}throw new Error('Wrong name or password.')},
+ async logout(){localStorage.removeItem('lineups-demo-auth')},
+ async session(){return localStorage.getItem('lineups-demo-auth')?'Christian':null}
+};
+const sbBE={
+ async init(){const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  sb=createClient(CONFIG.supabaseUrl,CONFIG.supabaseAnonKey,{auth:{storageKey:'lineups-auth',persistSession:true,autoRefreshToken:true}})},
+ async list(){const {data,error}=await sb.from('lineup_entries').select('*').order('created_at',{ascending:false});if(error)throw error;return data},
+ async save(row){
+  const {id,created_at,...rest}=row;rest.updated_at=new Date().toISOString();
+  if(id&&rows.some(r=>r.id===id)){const {error}=await sb.from('lineup_entries').update(rest).eq('id',id);if(error)throw error}
+  else{const ins=id?{id,...rest}:rest;if(created_at)ins.created_at=created_at;const {error}=await sb.from('lineup_entries').insert(ins);if(error)throw error}
+ },
+ async del(id){const {error}=await sb.from('lineup_entries').delete().eq('id',id);if(error)throw error},
+ async upload(blob,type){const p=uuid()+'.'+EXT[type];const {error}=await sb.storage.from(CONFIG.bucket).upload(p,blob,{contentType:type,upsert:false,cacheControl:'31536000'});if(error)throw error;return p},
+ async remove(paths){if(paths.length){const {error}=await sb.storage.from(CONFIG.bucket).remove(paths);if(error)throw error}},
+ url(p){return CONFIG.supabaseUrl+'/storage/v1/object/public/'+CONFIG.bucket+'/'+encodeURIComponent(p)},
+ async login(n,pw){
+  const {data,error}=await sb.auth.signInWithPassword({email:nameToEmail(n),password:pw});
+  if(error)throw new Error('Wrong name or password.');
+  const ok=await this.isAdmin();
+  if(!ok){await sb.auth.signOut({scope:'local'});throw new Error('This account cannot edit lineups.')}
+  return n.trim();
+ },
+ async isAdmin(){const {data,error}=await sb.rpc('lineup_is_admin');return !error&&data===true},
+ async logout(){await sb.auth.signOut({scope:'local'})},
+ async session(){const {data}=await sb.auth.getSession();if(!data.session)return null;
+  if(!(await this.isAdmin())){await sb.auth.signOut({scope:'local'});return null}
+  const e=data.session.user.email||'';const n=e.split('@')[0];return n.charAt(0).toUpperCase()+n.slice(1)}
+};
+const be=DEMO?demoBE:sbBE;
+
+// ---------- state ----------
+let rows=[],admin=null,editing=null,shots={},fresh=new Set(),lastDel=null,tTimer=0,delArm=false,busy=0;
+let f={agent:"",map:"",site:"",side:"",q:""};
+try{Object.assign(f,JSON.parse(localStorage.getItem("lineups-f")||"{}"))}catch(e){}
+const saveF=()=>{try{localStorage.setItem("lineups-f",JSON.stringify(f))}catch(e){}};
+
+$("agL").innerHTML=Object.keys(AG).map(a=>`<option value="${esc(a)}">`).join("");
+$("mapL").innerHTML=MAPS.map(m=>`<option value="${m}">`).join("");
+const fillAb=()=>{const a=AG[$("iAgent").value.trim()];const all=a?a.a:Object.values(AG).flatMap(x=>x.a);$("abL").innerHTML=all.map(x=>`<option value="${esc(x)}">`).join("")};
+fillAb();
+
+function opts(){
+ const maps=[...new Set([...MAPS,...rows.map(r=>r.map)].filter(Boolean))].sort();
+ $("fMap").innerHTML=`<option value="">All maps</option>`+maps.map(m=>`<option${m===f.map?" selected":""}>${esc(m)}</option>`).join("");
+ $("fSite").innerHTML=`<option value="">All sites</option>`+SITES.map(s=>`<option${s===f.site?" selected":""}>${s}</option>`).join("");
+ $("fSide").value=f.side;$("q").value=f.q;
+}
+function chips(){
+ const names=[...new Set([...Object.keys(AG),...rows.map(r=>r.agent)].filter(Boolean))];
+ const n=a=>rows.filter(r=>r.agent===a).length;
+ $("chips").innerHTML=`<button class="chip" data-a="" aria-pressed="${!f.agent}" style="padding-left:14px">All agents <small>${rows.length}</small></button>`+
+  names.map(a=>`<button class="chip" data-a="${esc(a)}" aria-pressed="${f.agent===a}"><span class="dot" style="background:${col(a)}">${esc(a.replace(/[^A-Za-z]/g,"").slice(0,2))}</span>${esc(a)} <small>${n(a)}</small></button>`).join("");
+}
+function stats(){
+ $("sN").textContent=rows.length;
+ $("sA").textContent=new Set(rows.map(r=>r.agent)).size;
+ $("sM").textContent=new Set(rows.map(r=>r.map)).size;
+ $("sV").textContent=rows.filter(r=>r.tested).length;
+}
+const isVid=m=>m&&m.t&&m.t.startsWith('video/');
+const mediaTag=(m,lab,extra)=>isVid(m)?`<video src="${esc(be.url(m.p))}" muted loop playsinline preload="metadata" ${extra||''}></video>`:`<img src="${esc(be.url(m.p))}" alt="${esc(lab)}" loading="lazy">`;
+const shot=(m,lab)=>m&&m.p?`<button type="button" data-media="${esc(m.p)}" data-mt="${esc(m.t)}" aria-label="Open ${lab}">${mediaTag(m,lab)}<span>${lab}${isVid(m)?' clip':''}</span></button>`:`<button type="button" disabled><div class="none">No ${lab.toLowerCase()} shot</div></button>`;
+function card(r){
+ const s=r.shots||{};
+ const st=[["Stand",r.stand],["Aim",r.aim],["Throw",r.throw_type],["Lands",r.land]].filter(x=>x[1]);
+ const v=/^https:\/\//i.test(r.video||"")?`<a href="${esc(r.video)}" target="_blank" rel="noopener">Watch video</a>`:"<span></span>";
+ return `<article class="card">
+  ${(s.stand||s.aim||s.result)?`<div class="shots">${shot(s.stand,"Stand")}${shot(s.aim,"Aim")}${shot(s.result,"Result")}</div>`:""}
+  <div class="cb">
+   <div class="tags"><span class="tag a" style="background:${col(r.agent)}">${esc(r.agent)}</span><span class="tag">${esc(r.ability)}</span><span class="tag">${esc(r.map)} ${esc(r.site)}</span><span class="tag">${esc(r.side)}</span>${r.tested?`<span class="tag ok">Tested</span>`:""}</div>
+   <h3>${esc(r.title)}</h3>
+   ${st.length?`<ul class="steps">${st.map(x=>`<li><b>${x[0]}</b><span>${esc(x[1])}</span></li>`).join("")}</ul>`:""}
+   ${r.notes?`<p class="notes">${esc(r.notes)}</p>`:""}
+   <div class="cf">${v}${admin?`<button type="button" data-edit="${esc(r.id)}">Edit</button>`:""}</div>
+  </div></article>`;
+}
+function render(){
+ chips();stats();
+ const q=f.q.trim().toLowerCase();
+ const vis=rows.filter(r=>(!f.agent||r.agent===f.agent)&&(!f.map||r.map===f.map)&&(!f.site||r.site===f.site)&&(!f.side||r.side===f.side)&&
+  (!q||[r.title,r.ability,r.agent,r.map,r.stand,r.aim,r.land,r.notes,r.throw_type].join(" ").toLowerCase().includes(q)));
+ if(!rows.length){
+  $("list").className="";
+  $("list").innerHTML=`<div class="empty"><div><h2>No lineups yet</h2><p style="color:var(--mut);margin:0">${admin?"Load into a custom game, find a lineup that works, and save it here while it is fresh.":"Lineups show up here as soon as they are added."}</p>
+   ${admin?`<ol><li>Take a screenshot where you stand, one of your crosshair, and one or a clip of where it lands.</li><li>Press Add lineup and fill in agent, ability, map and site.</li><li>Tick Tested once it works in a real round.</li></ol><button class="pri" type="button" data-new>Add your first lineup</button>`:""}</div>
+   <svg viewBox="0 0 300 180" class="art" aria-hidden="true"><rect x="10" y="10" width="280" height="160" rx="14" fill="#1b1e27" stroke="#2f3442"/><rect x="30" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="112" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="194" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="30" y="94" width="120" height="12" rx="6" fill="#ff5a4e"/><rect x="30" y="116" width="200" height="9" rx="4" fill="#2f3442"/><rect x="30" y="134" width="170" height="9" rx="4" fill="#2f3442"/><circle cx="150" cy="54" r="9" fill="none" stroke="#5ad1c0" stroke-width="3"/></svg></div>`;
+ }else{
+  $("list").className="grid";
+  $("list").innerHTML=vis.length?vis.map(card).join(""):`<p style="color:var(--mut)">No lineups match these filters.</p>`;
+ }
+}
+function authUI(){
+ $("navAdd").hidden=!admin;$("bLogout").hidden=!admin;$("bLogin").hidden=!!admin;
+ $("who").textContent=admin?"Editing as "+admin:"";
+}
+async function load(){
+ try{rows=await be.list();$("status").textContent=rows.length?`${rows.length} lineup${rows.length===1?"":"s"}.`:"";}
+ catch(e){$("status").textContent="Could not load lineups. Check your connection and reload.";}
+ opts();render();
+}
+
+// ---------- editor ----------
+function slots(){
+ const L=[["stand","Stand spot"],["aim","Crosshair"],["result","Where it lands"]];
+ $("up").innerHTML=L.map(([k,l])=>`<label class="slot" for="u_${k}">${shots[k]?mediaTag(shots[k],l,'autoplay')+`<button type="button" class="x" data-rm="${k}">Remove</button>`:`<span>${l}<br>Add image, GIF or clip</span>`}<input type="file" id="u_${k}" accept="image/*,video/mp4,video/webm" data-k="${k}"></label>`).join("");
+}
+const F=["Title","Agent","Ab","Map","Site","Side","Throw","Stand","Aim","Land","Vid","Notes"];
+const K=["title","agent","ability","map","site","side","throw_type","stand","aim","land","video","notes"];
+function open(r){
+ editing=r||null;delArm=false;fresh=new Set();$("err").textContent="";
+ $("dT").textContent=r?"Edit lineup":"Add a lineup";
+ F.forEach((x,i)=>$("i"+x).value=r?(r[K[i]]||""):"");
+ if(!r){$("iSite").value=f.site||"A";$("iSide").value=f.side||"Attack";if(f.agent)$("iAgent").value=f.agent;if(f.map)$("iMap").value=f.map}
+ $("iOk").checked=!!(r&&r.tested);
+ shots=JSON.parse(JSON.stringify((r&&r.shots)||{}));
+ $("bDel").style.visibility=r?"visible":"hidden";$("bDel").textContent="Delete";
+ fillAb();slots();$("ov").classList.add("on");$("iTitle").focus();
+}
+async function close(){
+ $("ov").classList.remove("on");
+ const left=[...fresh];fresh=new Set();editing=null;
+ if(left.length)try{await be.remove(left)}catch(e){}
+}
+function toast(t,undo){
+ $("tT").textContent=t;$("tU").style.display=undo?"":"none";$("toast").classList.add("on");
+ clearTimeout(tTimer);tTimer=setTimeout(()=>{$("toast").classList.remove("on");finishDel()},8000);
+}
+async function finishDel(){
+ if(!lastDel)return;const p=lastDel.paths;lastDel=null;
+ if(p.length)try{await be.remove(p)}catch(e){}
+}
+const paths=s=>Object.values(s||{}).filter(m=>m&&m.p).map(m=>m.p);
+async function prep(file){
+ let type=file.type;
+ if(type==='image/gif'||type.startsWith('video/')){
+  if(!OKT.includes(type))throw new Error('Clips must be MP4 or WebM.');
+  if(file.size>MAXB)throw new Error('That file is over 20 MB. Trim it, or upload it to YouTube or Medal and paste the link.');
+  return {blob:file,type};
+ }
+ if(!type.startsWith('image/'))throw new Error('Pick an image, GIF, MP4 or WebM file.');
+ if(OKT.includes(type)&&file.size<=BIG)return {blob:file,type};
+ let b;try{b=await createImageBitmap(file)}catch(e){throw new Error('This image type cannot be read here. Save it as PNG or JPG first.')}
+ const c=document.createElement('canvas');c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0);
+ const out=await new Promise(r=>c.toBlob(r,'image/webp',.92));
+ if(!out)throw new Error('Could not convert this image.');
+ if(out.size>MAXB)throw new Error('That image is over 20 MB even after converting.');
+ return {blob:out,type:'image/webp'};
+}
+
+// ---------- events ----------
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button");if(!t)return;
+ if(t.classList.contains("chip")){f.agent=t.dataset.a||"";saveF();render()}
+ else if(t.dataset.edit){open(rows.find(r=>r.id===t.dataset.edit))}
+ else if(t.dataset.new!==undefined){open()}
+ else if(t.dataset.media){
+  const m={p:t.dataset.media,t:t.dataset.mt};
+  $("lbC").innerHTML=isVid(m)?`<video src="${esc(be.url(m.p))}" controls autoplay loop playsinline></video>`:`<img src="${esc(be.url(m.p))}" alt="">`;
+  $("lb").classList.add("on");
+ }
+ else if(t.dataset.rm){e.preventDefault();const m=shots[t.dataset.rm];
+  if(m&&fresh.has(m.p)){fresh.delete(m.p);be.remove([m.p]).catch(()=>{})}
+  delete shots[t.dataset.rm];slots()}
+});
+document.addEventListener("mouseover",e=>{const v=e.target.closest(".shots button")?.querySelector("video");if(v&&v.paused)v.play().catch(()=>{})});
+document.addEventListener("mouseout",e=>{const b=e.target.closest(".shots button");if(b&&!b.contains(e.relatedTarget)){const v=b.querySelector("video");if(v)v.pause()}});
+$("navAdd").addEventListener("click",()=>open());
+$("bLogin").addEventListener("click",()=>{$("lErr").textContent="";$("lov").classList.add("on");$("lName").focus()});
+$("lCancel").addEventListener("click",()=>$("lov").classList.remove("on"));
+$("bLogout").addEventListener("click",async()=>{await be.logout();admin=null;authUI();render();toast("Logged out on this device")});
+$("lform").addEventListener("submit",async e=>{
+ e.preventDefault();$("lGo").disabled=true;$("lErr").textContent="";
+ try{admin=await be.login($("lName").value,$("lPw").value);$("lPw").value="";$("lov").classList.remove("on");authUI();render();toast("Logged in as "+admin)}
+ catch(x){$("lErr").textContent=x.message||"Login failed."}
+ $("lGo").disabled=false;
+});
+$("bCancel").addEventListener("click",close);
+$("ov").addEventListener("click",e=>{if(e.target===$("ov"))close()});
+$("lov").addEventListener("click",e=>{if(e.target===$("lov"))$("lov").classList.remove("on")});
+$("lb").addEventListener("click",()=>{$("lb").classList.remove("on");$("lbC").innerHTML=""});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("ov").classList.contains("on"))close();$("lov").classList.remove("on");$("lb").classList.remove("on");$("lbC").innerHTML=""}});
+$("iAgent").addEventListener("input",fillAb);
+$("q").addEventListener("input",e=>{f.q=e.target.value;saveF();render()});
+$("fMap").addEventListener("change",e=>{f.map=e.target.value;saveF();render()});
+$("fSite").addEventListener("change",e=>{f.site=e.target.value;saveF();render()});
+$("fSide").addEventListener("change",e=>{f.side=e.target.value;saveF();render()});
+$("up").addEventListener("change",async e=>{
+ const i=e.target;if(!i.files||!i.files[0])return;
+ const k=i.dataset.k;$("err").textContent="Uploading...";busy++;$("bSave").disabled=true;
+ try{
+  const {blob,type}=await prep(i.files[0]);
+  const p=await be.upload(blob,type);
+  const old=shots[k];if(old&&fresh.has(old.p)){fresh.delete(old.p);be.remove([old.p]).catch(()=>{})}
+  fresh.add(p);shots[k]={p,t:type};$("err").textContent="";slots();
+ }catch(x){$("err").textContent=(x&&x.message)||"Upload failed.";i.value=""}
+ busy--;if(!busy)$("bSave").disabled=false;
+});
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();if(!admin||busy)return;
+ const o={};F.forEach((x,i)=>o[K[i]]=$("i"+x).value.trim());
+ o.tested=$("iOk").checked;o.shots=shots;
+ if(o.video&&!/^https:\/\//i.test(o.video)){$("err").textContent="Video link must start with https://";return}
+ if(!SITES.includes(o.site)||!["Attack","Defense"].includes(o.side)){$("err").textContent="Pick a site and a side.";return}
+ if(editing)o.id=editing.id;
+ $("bSave").disabled=true;
+ try{
+  await be.save(o);
+  const gone=editing?paths(editing.shots).filter(p=>!paths(shots).includes(p)):[];
+  fresh=new Set();editing=null;$("ov").classList.remove("on");
+  if(gone.length)be.remove(gone).catch(()=>{});
+  toast("Lineup saved");await load();
+ }catch(x){$("err").textContent="Could not save: "+((x&&x.message)||"unknown error")}
+ $("bSave").disabled=false;
+});
+$("bDel").addEventListener("click",async()=>{
+ if(!editing)return;
+ if(!delArm){delArm=true;$("bDel").textContent="Click again to delete";return}
+ const r=editing;
+ try{
+  await finishDel();
+  await be.del(r.id);
+  const left=[...fresh];fresh=new Set();editing=null;$("ov").classList.remove("on");
+  if(left.length)be.remove(left).catch(()=>{});
+  lastDel={row:r,paths:paths(r.shots)};
+  toast("Lineup deleted",true);await load();
+ }catch(x){$("err").textContent="Could not delete: "+((x&&x.message)||"unknown error")}
+});
+$("tU").addEventListener("click",async()=>{
+ if(!lastDel)return;const d=lastDel;lastDel=null;clearTimeout(tTimer);
+ try{const {updated_at,created_by,...row}=d.row;await be.save(row);toast("Restored");await load()}
+ catch(x){lastDel=d;toast("Undo failed")}
+});
+window.addEventListener("beforeunload",()=>{if(lastDel&&!DEMO)finishDel()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!$("ov").classList.contains("on"))load()});
+
+// ---------- start ----------
+opts();render();authUI();
+if(DEMO)$("demoTag").textContent="Demo mode: saved in this browser only.";
+(async()=>{
+ try{if(!DEMO)await be.init()}catch(e){$("status").textContent="Could not reach the lineup database. Check your connection and reload.";return}
+ try{admin=await be.session()}catch(e){admin=null}
+ authUI();await load();
+})();
+}
+</script>
+</body>
+</html>

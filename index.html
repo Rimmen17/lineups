@@ -61,6 +61,12 @@ nav{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-
 .shots .zoom img{transform:scale(1.8)}
 .shots.cl{grid-template-columns:repeat(2,minmax(0,1fr))}
 .shots.cl .lu{grid-column:1/-1;order:-1;aspect-ratio:16/9}
+.shots .ytv{width:100%;height:100%;overflow:hidden;position:relative}.shots .ytv iframe{pointer-events:none;position:absolute;left:0;top:-25%;height:150%!important}
+.ytv iframe{width:100%;height:100%;border:0;display:block}
+#lb .ytb{width:min(92vw,1280px);aspect-ratio:16/9}
+.ttv{width:100%;height:100%;position:relative;overflow:hidden;background:#000}.ttv iframe{position:absolute;left:50%;top:0;height:100%;aspect-ratio:9/16;transform:translateX(-50%);border:0;display:block}.shots .ttv iframe{pointer-events:none}
+.ttv .ttfb{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;padding:12px}
+#lb .ttb{height:min(88vh,900px);width:auto;aspect-ratio:9/16}
 .shots .none{display:grid;place-items:center;color:var(--mut);font-size:13px;height:100%}
 .cb{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
 .cb h3{font-size:21px}
@@ -121,7 +127,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
  <div class="wrap hgrid">
   <div>
    <h1>Every lineup, one click from the throw.</h1>
-   <p>Sage walls, Brimstone mollies, Fade eyes, KAY/O pop flashes. Where to stand, where to aim and how to throw, with screenshots and clips, sorted by map and site.</p>
+   <p>Sage walls, Brimstone mollies, Fade eyes, KAY/O flashes, Sova darts, Viper toxins and Killjoy swarms. Where to stand, where to aim and how to throw, with a short clip of each, sorted by map and site.</p>
    <div class="stats"><div><b id="sN">0</b><span>lineups</span></div><div><b id="sA">0</b><span>agents</span></div><div><b id="sM">0</b><span>maps</span></div><div><b id="sV">0</b><span>tested in game</span></div></div>
   </div>
   <svg class="art" viewBox="0 0 560 360" role="img" aria-label="Diagram of a lineup: stand spot, aim point, throw arc and landing spot on a site">
@@ -345,14 +351,54 @@ function attach(v,c,big){
  else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src+'#t='+segs[0][0]}
 }
 function detach(v){if(!v._on)return;v._on=0;if(v._hls){v._hls.destroy();v._hls=null}v.pause();v.removeAttribute('src');v.load()}
-const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target,r=rows.find(x=>x.id===v.dataset.id);if(!r)return;e.isIntersecting?attach(v,r.shots.clip):detach(v)}),{rootMargin:'300px 0px'}):null;
+// YouTube lineups (shots.yt = {id, ch, stand, segs}): muted privacy embed that loops the picked cuts, never copied.
+const ytOk=y=>/^[\w-]{11}$/.test(y&&y.id||"")&&Array.isArray(y.segs)&&y.segs.length;
+let ytReady=null;
+const ytApi=()=>ytReady||(ytReady=new Promise(res=>{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}));
+function ytAttach(el,y,big){
+ if(el._on)return;el._on=1;
+ ytApi().then(()=>{
+  if(!el._on)return;
+  const d=document.createElement('div');el.appendChild(d);const segs=y.segs;let i=0;
+  const p=new YT.Player(d,{host:'https://www.youtube-nocookie.com',videoId:y.id,width:'100%',height:'100%',
+   playerVars:{start:Math.floor(segs[0][0]),mute:1,controls:big?1:0,disablekb:big?0:1,playsinline:1,rel:0,iv_load_policy:3,cc_load_policy:0},
+   events:{onReady:e=>{if(!el._on)return;e.target.mute();e.target.seekTo(segs[0][0],true);e.target.playVideo();
+    el._t=setInterval(()=>{const t=p.getCurrentTime?p.getCurrentTime():0;if(t>=segs[i][1]){i=(i+1)%segs.length;p.seekTo(segs[i][0],true)}},150);try{p.setOption('captions','track',{});p.unloadModule('captions');p.unloadModule('cc')}catch(x){}},
+    onStateChange:e=>{if(e.data===0){i=0;p.seekTo(segs[0][0],true);p.playVideo()}}}});
+  el._p=p;
+ });
+}
+function ytDetach(el){if(!el._on)return;el._on=0;clearInterval(el._t);if(el._p){try{el._p.destroy()}catch(x){}el._p=null}el.innerHTML=''}
+// TikTok lineups (shots.tt = {id, user, segs}): TikTok's official muted player, looping the picked cuts, never copied.
+const ttOk=t=>/^\d{15,22}$/.test(t&&t.id||"")&&/^[\w.]{1,40}$/.test(t.user||"")&&Array.isArray(t.segs)&&t.segs.length;
+function ttAttach(el,t,big){
+ if(el._on)return;el._on=1;
+ const f=document.createElement('iframe'),x=big?1:0;
+ f.src=`https://www.tiktok.com/player/v1/${t.id}?autoplay=1&muted=1&loop=1&controls=${x}&progress_bar=${x}&play_button=${x}&volume_control=${x}&fullscreen_button=0&timestamp=${x}&music_info=0&description=0&rel=0&native_context_menu=0&closed_caption=0`;
+ f.allow='autoplay; fullscreen';f.title='TikTok lineup video';el.appendChild(f);
+ const segs=t.segs;let i=0,ready=0,last=0;
+ const send=(type,value)=>{try{f.contentWindow.postMessage({'x-tiktok-player':true,type,value},'*')}catch(x){}};
+ const seek=k=>{i=k;last=Date.now();send('seekTo',segs[i][0])};
+ el._m=e=>{if(e.source!==f.contentWindow)return;let d=e.data;if(typeof d==='string'){try{d=JSON.parse(d)}catch(x){return}}if(!d||!d['x-tiktok-player'])return;
+  if(d.type==='onPlayerReady'){send('mute');seek(0);send('play')}
+  else if(d.type==='onError'||d.type==='onPlayerError')fail();
+  else if(d.type==='onCurrentTime'&&(ready=1)&&!big){const c=+(d.value&&d.value.currentTime);if(!isFinite(c)||Date.now()-last<700)return;if(c>=segs[i][1])seek((i+1)%segs.length);else if(c+0.6<segs[i][0])seek(i)}};
+ window.addEventListener('message',el._m);
+ const fail=()=>{if(el._on&&!ready&&!el.querySelector('.ttfb'))el.insertAdjacentHTML('beforeend','<div class="ttfb">TikTok did not load the video here. Open it on TikTok below.</div>')};
+ el._to=setTimeout(fail,12000);
+}
+function ttDetach(el){if(!el._on)return;el._on=0;clearTimeout(el._to);window.removeEventListener('message',el._m);el.innerHTML=''}
+const on=(el,r)=>el.classList.contains('ytv')?ytAttach(el,r.shots.yt):el.classList.contains('ttv')?ttAttach(el,r.shots.tt):attach(el,r.shots.clip);
+const off=el=>el.classList.contains('ytv')?ytDetach(el):el.classList.contains('ttv')?ttDetach(el):detach(el);
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target,r=rows.find(x=>x.id===v.dataset.id);if(!r)return;e.isIntersecting?on(v,r):off(v)}),{rootMargin:'300px 0px'}):null;
 function card(r){
  const s=r.shots||{};
+ const own=["stand","aim","result"].some(k=>s[k]&&s[k].p),yt=!own&&!cfVid(s.clip)&&ytOk(s.yt),tt=!own&&!cfVid(s.clip)&&!yt&&ttOk(s.tt);
  const st=[["Stand",r.stand],["Aim",r.aim],["Throw",r.throw_type],["Lands",r.land]].filter(x=>x[1]);
  const by=(/clip by ([^ ]+) on tracker\.gg/i.exec(r.notes||"")||[])[1];
- const v=/^https:\/\//i.test(r.video||"")?(cfVid(s.clip)?`<a href="${esc(r.video)}" target="_blank" rel="noopener" class="cred">Clip${by?" by "+esc(by):""} on tracker.gg</a>`:`<a href="${esc(r.video)}" target="_blank" rel="noopener">Watch video</a>`):"<span></span>";
+ const v=tt?`<a href="https://www.tiktok.com/@${esc(s.tt.user)}/video/${esc(s.tt.id)}" target="_blank" rel="noopener" class="cred">Video by @${esc(s.tt.user)} on TikTok</a>`:yt?`<a href="https://www.youtube.com/watch?v=${esc(s.yt.id)}&amp;t=${Math.floor(s.yt.segs[0][0])}s" target="_blank" rel="noopener" class="cred">Video${s.yt.ch?" by "+esc(s.yt.ch):""} on YouTube</a>`:/^https:\/\//i.test(r.video||"")?(cfVid(s.clip)?`<a href="${esc(r.video)}" target="_blank" rel="noopener" class="cred">Clip${by?" by "+esc(by):""} on tracker.gg</a>`:`<a href="${esc(r.video)}" target="_blank" rel="noopener">Watch video</a>`):"<span></span>";
  return `<article class="card">
-  ${(s.stand||s.aim||s.result||cfVid(s.clip))?`<div class="shots${cfVid(s.clip)&&!(s.result&&s.result.p)?" cl":""}">${panel(r,"stand","Stand")}${panel(r,"aim","Aim")}${panel(r,"result","Result")}</div>`:""}
+  ${tt?`<div class="shots cl"><button type="button" class="lu" data-cf="tt" data-id="${esc(r.id)}" aria-label="Open lineup video"><div class="ttv" data-id="${esc(r.id)}"></div><span>Lineup</span></button></div>`:yt?`<div class="shots cl"><button type="button" class="lu" data-cf="yt" data-id="${esc(r.id)}" aria-label="Open lineup video"><div class="ytv" data-id="${esc(r.id)}"></div><span>Lineup</span></button></div>`:(s.stand||s.aim||s.result||cfVid(s.clip))?`<div class="shots${cfVid(s.clip)&&!(s.result&&s.result.p)?" cl":""}">${panel(r,"stand","Stand")}${panel(r,"aim","Aim")}${panel(r,"result","Result")}</div>`:""}
   <div class="cb">
    <div class="tags"><span class="tag a" style="background:${col(r.agent)}">${esc(r.agent)}</span><span class="tag">${esc(r.ability)}</span><span class="tag">${esc(r.map)} ${esc(r.site)}</span><span class="tag">${esc(r.side)}</span>${r.tested?`<span class="tag ok">Tested</span>`:""}</div>
    <h3>${esc(r.title)}</h3>
@@ -373,9 +419,9 @@ function render(){
    <svg viewBox="0 0 300 180" class="art" aria-hidden="true"><rect x="10" y="10" width="280" height="160" rx="14" fill="#1b1e27" stroke="#2f3442"/><rect x="30" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="112" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="194" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="30" y="94" width="120" height="12" rx="6" fill="#ff5a4e"/><rect x="30" y="116" width="200" height="9" rx="4" fill="#2f3442"/><rect x="30" y="134" width="170" height="9" rx="4" fill="#2f3442"/><circle cx="150" cy="54" r="9" fill="none" stroke="#5ad1c0" stroke-width="3"/></svg></div>`;
  }else{
   $("list").className="grid";
-  document.querySelectorAll("#list video.cfv").forEach(v=>{io&&io.unobserve(v);detach(v)});
+  document.querySelectorAll("#list video.cfv,#list .ytv,#list .ttv").forEach(v=>{io&&io.unobserve(v);off(v)});
   $("list").innerHTML=vis.length?vis.map(card).join(""):`<p style="color:var(--mut)">No lineups match these filters.</p>`;
-  document.querySelectorAll("#list video.cfv").forEach(v=>{if(io)io.observe(v);else{const r=rows.find(x=>x.id===v.dataset.id);if(r)attach(v,r.shots.clip)}});
+  document.querySelectorAll("#list video.cfv,#list .ytv,#list .ttv").forEach(v=>{if(io)io.observe(v);else{const r=rows.find(x=>x.id===v.dataset.id);if(r)on(v,r)}});
  }
 }
 function authUI(){
@@ -443,7 +489,10 @@ document.addEventListener("click",e=>{
  else if(t.dataset.edit){open(rows.find(r=>r.id===t.dataset.edit))}
  else if(t.dataset.new!==undefined){open()}
  else if(t.dataset.cf){
-  const r=rows.find(x=>x.id===t.dataset.id),c=r&&r.shots&&r.shots.clip;if(!c)return;
+  const r=rows.find(x=>x.id===t.dataset.id),c=r&&r.shots&&r.shots.clip;
+  if(t.dataset.cf==="tt"){if(!r||!ttOk(r.shots.tt))return;$("lbC").innerHTML=`<div class="ttv ttb"></div>`;ttAttach($("lbC").firstChild,r.shots.tt,true);$("lb").classList.add("on");return}
+  if(t.dataset.cf==="yt"){if(!r||!ytOk(r.shots.yt))return;$("lbC").innerHTML=`<div class="ytv ytb"></div>`;ytAttach($("lbC").firstChild,r.shots.yt,true);$("lb").classList.add("on");return}
+  if(!c)return;
   if(t.dataset.cf==="clip"){$("lbC").innerHTML=`<video controls muted playsinline></video>`;attach($("lbC").firstChild,c,true)}
   else $("lbC").innerHTML=`<img src="${esc(cfImg(c,t.dataset.cf==="stand"?c.stand:c.aim,1080))}" alt="">`;
   $("lb").classList.add("on");
@@ -472,7 +521,7 @@ $("lform").addEventListener("submit",async e=>{
 $("bCancel").addEventListener("click",close);
 $("ov").addEventListener("click",e=>{if(e.target===$("ov"))close()});
 $("lov").addEventListener("click",e=>{if(e.target===$("lov"))$("lov").classList.remove("on")});
-const lbOff=()=>{const v=$("lbC").querySelector("video");if(v)detach(v);$("lb").classList.remove("on");$("lbC").innerHTML=""};
+const lbOff=()=>{const v=$("lbC").querySelector("video");if(v)detach(v);const y=$("lbC").querySelector(".ytv");if(y)ytDetach(y);const k=$("lbC").querySelector(".ttv");if(k)ttDetach(k);$("lb").classList.remove("on");$("lbC").innerHTML=""};
 $("lb").addEventListener("click",e=>{if(e.target.tagName!=="VIDEO")lbOff()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("ov").classList.contains("on"))close();$("lov").classList.remove("on");lbOff()}});
 $("iAgent").addEventListener("input",fillAb);

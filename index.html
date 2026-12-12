@@ -8,6 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312141a'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff5a4e' stroke-width='3'/%3E%3Cpath d='M16 8v5M16 19v5M8 16h5M19 16h5' stroke='%23eeeae2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#12141a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#12141a;--pan:#1b1e27;--pan2:#232733;--line:#2f3442;--ink:#eeeae2;--mut:#a3a8b5;--acc:#ff5a4e;--sup:#5ad1c0}
@@ -57,6 +58,9 @@ nav{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-
 .shots button{padding:0;border:0;border-radius:0;min-height:0;aspect-ratio:16/10;background:var(--pan2);position:relative;overflow:hidden}
 .shots img,.shots video{width:100%;height:100%;object-fit:cover;display:block}
 .shots span{position:absolute;left:6px;bottom:6px;font-size:13px;background:#000a;color:#fff;padding:1px 7px;border-radius:5px}
+.shots .zoom img{transform:scale(1.8)}
+.shots.cl{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shots.cl .lu{grid-column:1/-1;order:-1;aspect-ratio:16/9}
 .shots .none{display:grid;place-items:center;color:var(--mut);font-size:13px;height:100%}
 .cb{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
 .cb h3{font-size:21px}
@@ -68,6 +72,7 @@ nav{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-
 .steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;font-size:15px}
 .steps b{color:var(--acc);font-weight:600;font-size:14px}
 .notes{color:var(--mut);font-size:15px;margin:0;white-space:pre-wrap}
+.cred{font-size:13px;color:var(--mut)}
 .cf{display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;flex-wrap:wrap}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:clamp(24px,5vw,48px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
 .empty h2{font-size:30px;margin-bottom:10px}
@@ -319,12 +324,35 @@ function stats(){
 const isVid=m=>m&&m.t&&m.t.startsWith('video/');
 const mediaTag=(m,lab,extra)=>isVid(m)?`<video src="${esc(be.url(m.p))}" muted loop playsinline preload="metadata" ${extra||''}></video>`:`<img src="${esc(be.url(m.p))}" alt="${esc(lab)}" loading="lazy">`;
 const shot=(m,lab)=>m&&m.p?`<button type="button" data-media="${esc(m.p)}" data-mt="${esc(m.t)}" aria-label="Open ${lab}">${mediaTag(m,lab)}<span>${lab}${isVid(m)?' clip':''}</span></button>`:`<button type="button" disabled><div class="none">No ${lab.toLowerCase()} shot</div></button>`;
+// Picked frames from the player's clip on tracker.gg's video host (shots.clip): played from there, never copied.
+const CF='https://customer-9h7e8ahl6hivmjb6.cloudflarestream.com/';
+const cfImg=(c,t,h)=>`${CF}${c.vid}/thumbnails/thumbnail.jpg?time=${t}s&height=${h}`;
+const cfVid=c=>/^[0-9a-f]{32}$/.test(c&&c.vid||"")&&Array.isArray(c.segs)&&c.segs.length;
+function panel(r,k,lab){
+ const s=r.shots||{},c=s.clip;
+ if(s[k]&&s[k].p||!cfVid(c))return shot(s[k],lab);
+ const id=esc(r.id);
+ if(k==="result")return `<button type="button" class="lu" data-cf="clip" data-id="${id}" aria-label="Open lineup clip"><video class="cfv" data-id="${id}" muted playsinline preload="none"></video><span>Lineup</span></button>`;
+ const t=k==="stand"?c.stand:c.aim;
+ return `<button type="button" data-cf="${k}" data-id="${id}" class="${k==="aim"?"zoom":""}" aria-label="Open ${lab}"><img src="${esc(cfImg(c,t,k==="aim"?720:480))}" alt="${lab} frame" loading="lazy"><span>${lab}</span></button>`;
+}
+function attach(v,c,big){
+ if(v._on)return;v._on=1;
+ const src=CF+c.vid+'/manifest/video.m3u8',segs=c.segs;let i=0;
+ v.onloadedmetadata=()=>{v.currentTime=segs[0][0];v.play().catch(()=>{})};
+ v.ontimeupdate=()=>{if(v.currentTime>=segs[i][1]){i=(i+1)%segs.length;v.currentTime=segs[i][0];if(v.paused)v.play().catch(()=>{})}};
+ if(window.Hls&&Hls.isSupported()){const h=new Hls({startPosition:segs[0][0],capLevelToPlayerSize:!big,maxBufferLength:10});h.loadSource(src);h.attachMedia(v);v._hls=h}
+ else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src+'#t='+segs[0][0]}
+}
+function detach(v){if(!v._on)return;v._on=0;if(v._hls){v._hls.destroy();v._hls=null}v.pause();v.removeAttribute('src');v.load()}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{const v=e.target,r=rows.find(x=>x.id===v.dataset.id);if(!r)return;e.isIntersecting?attach(v,r.shots.clip):detach(v)}),{rootMargin:'300px 0px'}):null;
 function card(r){
  const s=r.shots||{};
  const st=[["Stand",r.stand],["Aim",r.aim],["Throw",r.throw_type],["Lands",r.land]].filter(x=>x[1]);
- const v=/^https:\/\//i.test(r.video||"")?`<a href="${esc(r.video)}" target="_blank" rel="noopener">Watch video</a>`:"<span></span>";
+ const by=(/clip by ([^ ]+) on tracker\.gg/i.exec(r.notes||"")||[])[1];
+ const v=/^https:\/\//i.test(r.video||"")?(cfVid(s.clip)?`<a href="${esc(r.video)}" target="_blank" rel="noopener" class="cred">Clip${by?" by "+esc(by):""} on tracker.gg</a>`:`<a href="${esc(r.video)}" target="_blank" rel="noopener">Watch video</a>`):"<span></span>";
  return `<article class="card">
-  ${(s.stand||s.aim||s.result)?`<div class="shots">${shot(s.stand,"Stand")}${shot(s.aim,"Aim")}${shot(s.result,"Result")}</div>`:""}
+  ${(s.stand||s.aim||s.result||cfVid(s.clip))?`<div class="shots${cfVid(s.clip)&&!(s.result&&s.result.p)?" cl":""}">${panel(r,"stand","Stand")}${panel(r,"aim","Aim")}${panel(r,"result","Result")}</div>`:""}
   <div class="cb">
    <div class="tags"><span class="tag a" style="background:${col(r.agent)}">${esc(r.agent)}</span><span class="tag">${esc(r.ability)}</span><span class="tag">${esc(r.map)} ${esc(r.site)}</span><span class="tag">${esc(r.side)}</span>${r.tested?`<span class="tag ok">Tested</span>`:""}</div>
    <h3>${esc(r.title)}</h3>
@@ -345,7 +373,9 @@ function render(){
    <svg viewBox="0 0 300 180" class="art" aria-hidden="true"><rect x="10" y="10" width="280" height="160" rx="14" fill="#1b1e27" stroke="#2f3442"/><rect x="30" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="112" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="194" y="30" width="76" height="48" rx="6" fill="#232733"/><rect x="30" y="94" width="120" height="12" rx="6" fill="#ff5a4e"/><rect x="30" y="116" width="200" height="9" rx="4" fill="#2f3442"/><rect x="30" y="134" width="170" height="9" rx="4" fill="#2f3442"/><circle cx="150" cy="54" r="9" fill="none" stroke="#5ad1c0" stroke-width="3"/></svg></div>`;
  }else{
   $("list").className="grid";
+  document.querySelectorAll("#list video.cfv").forEach(v=>{io&&io.unobserve(v);detach(v)});
   $("list").innerHTML=vis.length?vis.map(card).join(""):`<p style="color:var(--mut)">No lineups match these filters.</p>`;
+  document.querySelectorAll("#list video.cfv").forEach(v=>{if(io)io.observe(v);else{const r=rows.find(x=>x.id===v.dataset.id);if(r)attach(v,r.shots.clip)}});
  }
 }
 function authUI(){
@@ -412,6 +442,12 @@ document.addEventListener("click",e=>{
  if(t.classList.contains("chip")){f.agent=t.dataset.a||"";saveF();render()}
  else if(t.dataset.edit){open(rows.find(r=>r.id===t.dataset.edit))}
  else if(t.dataset.new!==undefined){open()}
+ else if(t.dataset.cf){
+  const r=rows.find(x=>x.id===t.dataset.id),c=r&&r.shots&&r.shots.clip;if(!c)return;
+  if(t.dataset.cf==="clip"){$("lbC").innerHTML=`<video controls muted playsinline></video>`;attach($("lbC").firstChild,c,true)}
+  else $("lbC").innerHTML=`<img src="${esc(cfImg(c,t.dataset.cf==="stand"?c.stand:c.aim,1080))}" alt="">`;
+  $("lb").classList.add("on");
+ }
  else if(t.dataset.media){
   const m={p:t.dataset.media,t:t.dataset.mt};
   $("lbC").innerHTML=isVid(m)?`<video src="${esc(be.url(m.p))}" controls autoplay loop playsinline></video>`:`<img src="${esc(be.url(m.p))}" alt="">`;
@@ -421,8 +457,8 @@ document.addEventListener("click",e=>{
   if(m&&fresh.has(m.p)){fresh.delete(m.p);be.remove([m.p]).catch(()=>{})}
   delete shots[t.dataset.rm];slots()}
 });
-document.addEventListener("mouseover",e=>{const v=e.target.closest(".shots button")?.querySelector("video");if(v&&v.paused)v.play().catch(()=>{})});
-document.addEventListener("mouseout",e=>{const b=e.target.closest(".shots button");if(b&&!b.contains(e.relatedTarget)){const v=b.querySelector("video");if(v)v.pause()}});
+document.addEventListener("mouseover",e=>{const v=e.target.closest(".shots button")?.querySelector("video:not(.cfv)");if(v&&v.paused)v.play().catch(()=>{})});
+document.addEventListener("mouseout",e=>{const b=e.target.closest(".shots button");if(b&&!b.contains(e.relatedTarget)){const v=b.querySelector("video:not(.cfv)");if(v)v.pause()}});
 $("navAdd").addEventListener("click",()=>open());
 $("bLogin").addEventListener("click",()=>{$("lErr").textContent="";$("lov").classList.add("on");$("lName").focus()});
 $("lCancel").addEventListener("click",()=>$("lov").classList.remove("on"));
@@ -436,8 +472,9 @@ $("lform").addEventListener("submit",async e=>{
 $("bCancel").addEventListener("click",close);
 $("ov").addEventListener("click",e=>{if(e.target===$("ov"))close()});
 $("lov").addEventListener("click",e=>{if(e.target===$("lov"))$("lov").classList.remove("on")});
-$("lb").addEventListener("click",()=>{$("lb").classList.remove("on");$("lbC").innerHTML=""});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("ov").classList.contains("on"))close();$("lov").classList.remove("on");$("lb").classList.remove("on");$("lbC").innerHTML=""}});
+const lbOff=()=>{const v=$("lbC").querySelector("video");if(v)detach(v);$("lb").classList.remove("on");$("lbC").innerHTML=""};
+$("lb").addEventListener("click",e=>{if(e.target.tagName!=="VIDEO")lbOff()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("ov").classList.contains("on"))close();$("lov").classList.remove("on");lbOff()}});
 $("iAgent").addEventListener("input",fillAb);
 $("q").addEventListener("input",e=>{f.q=e.target.value;saveF();render()});
 $("fMap").addEventListener("change",e=>{f.map=e.target.value;saveF();render()});
